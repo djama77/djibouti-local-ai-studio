@@ -42,7 +42,7 @@ L'application s'ouvre dans le navigateur à une adresse locale (généralement `
 1. Installer l'application GPT4All ou obtenir un modèle GGUF compatible avec GPT4All.
 2. Placer le fichier `.gguf` dans le dossier `models` du projet.
 3. Dans la barre latérale de l'application, saisir le nom exact du fichier, par exemple `modele.gguf`.
-4. Le code utilise `allow_download=False) : il ne télécharge pas de modèle automatiquement et n'appelle aucune API cloud.
+4. Le code utilise `allow_download=False` : il ne télécharge pas de modèle automatiquement et n'appelle aucune API cloud.
 
 Choisir un modèle quantifié compact (idéalement 3B à 4B, quantification Q4) et n'exécuter qu'un modèle à la fois sur un PC de 8 Go de RAM. Fermer les applications gourmandes si nécessaire. La compatibilité exacte dépend du processeur, de la mémoire disponible et du modèle.
 
