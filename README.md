@@ -421,3 +421,55 @@ La réussite du projet repose sur une réalisation progressive, une attention pa
 
 **Fin du cahier des charges — Version 2.1**  
 **Projet : Djibouti Local AI Studio**
+
+
+---
+
+## Démarrage du projet — Version de développement 0.1.0
+
+### Prérequis
+- Windows 11 ;
+- Python déjà installé (version 3.10 ou plus récente recommandée) ;
+- connexion Internet uniquement pour installer les dépendances lors de la première préparation.
+
+### Installation
+Ouvrir un terminal dans le dossier du projet puis exécuter :
+
+```bash
+python -m venv .venv
+```
+
+Sous Windows, activer l'environnement :
+
+```powershell
+.venv\\Scripts\\Activate.ps1
+```
+
+Installer les dépendances initiales :
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Démarrer l'application :
+
+```bash
+python -m streamlit run app.py
+```
+
+L'application s'ouvrira dans le navigateur à une adresse locale affichée dans le terminal. La base SQLite sera créée automatiquement au premier démarrage.
+
+### État réel de la version 0.1.0
+- [x] Structure initiale du dépôt ;
+- [x] Interface Streamlit en français ;
+- [x] Navigation entre les six modules ;
+- [x] Création automatique de la base SQLite et des tables initiales ;
+- [x] Fichiers de démarrage et règles d'exclusion Git ;
+- [ ] Connexion du modèle IA local GPT4All ;
+- [ ] Lecture et interrogation réelles des PDF, DOCX et TXT ;
+- [ ] Gestion complète de la bibliothèque ;
+- [ ] Génération et export de rapports ;
+- [ ] Recherche dans les dossiers autorisés du PC ;
+- [ ] Dictée et transcription locales.
+
+**Important :** les six rubriques sont présentes, mais plusieurs sont encore des écrans de préparation. Aucun modèle IA n'est encore intégré et aucune transcription ni recherche sur le PC n'est activée dans cette version. Les fonctions seront ajoutées et testées progressivement sur l'ordinateur cible de 8 Go de RAM.
