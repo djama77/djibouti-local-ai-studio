@@ -1,0 +1,5 @@
+# Interface locale
+streamlit>=1.40,<2.0
+
+# Les dépendances documentaires, GPT4All et transcription seront ajoutées
+# dans leurs phases respectives après vérification sur le PC cible.
