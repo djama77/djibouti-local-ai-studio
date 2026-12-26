@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Local application data
+database/*.db
+database/*.sqlite*
+data/
+models/
+exports/*
+!exports/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
