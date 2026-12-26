@@ -1,14 +1,88 @@
 # Djibouti Local AI Studio
-## Cahier des charges fonctionnel et technique — Version 2.1
 
-**Nom du projet :** Djibouti Local AI Studio  
-**Version du cahier des charges :** 2.1  
-**Plateforme cible :** Windows 11  
-**Configuration matérielle de référence :** ordinateur avec 8 Go de RAM  
-**Mode de fonctionnement visé :** local et hors connexion après installation de l’application et téléchargement préalable des modèles nécessaires  
-**Principe financier :** aucune dépendance obligatoire à une API cloud payante
+**Version applicative : 0.2.0** · Windows 11 · priorité au fonctionnement local
+
+## Présentation
+
+Djibouti Local AI Studio regroupe six modules dans une interface Streamlit locale : assistant IA général, assistant documentaire, bibliothèque intelligente, générateur de rapports, recherche dans les dossiers choisis du PC, dictée et transcription audio.
+
+Le cahier des charges complet V2.1 figure plus bas dans ce README. Le code fournit une première intégration des fonctions. Les performances et la compatibilité doivent encore être testées sur l'ordinateur Windows 11 de référence (8 Go de RAM).
+
+## Modules intégrés
+
+| Module | Fonctions disponibles dans le code |
+|---|---|
+| Assistant IA général | Dialogue GPT4All local, historique SQLite |
+| Assistant documentaire | Import PDF/DOCX/TXT, extraction du texte, résumé et questions via le modèle local |
+| Bibliothèque | Enregistrement et recherche des références, mots-clés et notes |
+| Générateur de rapports | Rédaction assistée et export TXT/DOCX/PDF |
+| Recherche PC | Recherche par nom/type dans un dossier choisi, ouverture à la demande |
+| Dictée/transcription | Enregistrement microphone ou import audio, transcription locale facultative via faster-whisper |
+
+**Important :** ces fonctions ne sont pas encore validées sur le PC de l'utilisateur. La transcription nécessite l'installation séparée de faster-whisper et le téléchargement initial de son modèle. La recherche PC actuelle filtre les noms et extensions ; l'indexation sémantique du contenu des fichiers bureautiques n'est pas encore implémentée. Pour les documents scannés, une étape OCR sera nécessaire.
+
+## Installation sur Windows 11
+
+Python doit être déjà installé. Depuis le dossier du projet, ouvrez PowerShell :
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+Ou double-cliquez sur `demarrer.bat`.
+
+L'application s'ouvre dans le navigateur à une adresse locale (généralement `http://localhost:8501`). Elle reste exécutée sur le PC.
+
+## Configurer GPT4All
+
+1. Installer l'application GPT4All ou obtenir un modèle GGUF compatible avec GPT4All.
+2. Placer le fichier `.gguf` dans le dossier `models` du projet.
+3. Dans la barre latérale de l'application, saisir le nom exact du fichier, par exemple `modele.gguf`.
+4. Le code utilise `allow_download=False) : il ne télécharge pas de modèle automatiquement et n'appelle aucune API cloud.
+
+Choisir un modèle quantifié compact (idéalement 3B à 4B, quantification Q4) et n'exécuter qu'un modèle à la fois sur un PC de 8 Go de RAM. Fermer les applications gourmandes si nécessaire. La compatibilité exacte dépend du processeur, de la mémoire disponible et du modèle.
+
+## Dictée et transcription
+
+La transcription est facultative. Après validation de la mémoire disponible, installer :
+
+```powershell
+pip install faster-whisper
+```
+
+Le module tente d'utiliser le modèle `base` en CPU/int8. Le premier lancement peut nécessiter un téléchargement du modèle. La qualité en somali et en afar n'est pas garantie et doit être évaluée sur des échantillons réels.
+
+## Données locales
+
+- SQLite est créée automatiquement dans `database/app.db`.
+- Les documents importés par l'assistant documentaire sont enregistrés dans `data/documents`.
+- Les exports sont enregistrés dans `exports`.
+- Les modèles locaux sont placés dans `models`.
+- Les dossiers personnels ne sont parcourus que lorsque l'utilisateur indique explicitement un chemin dans le module de recherche.
+- Le programme n'a pas de fonction de suppression ou de déplacement automatique des originaux.
+
+## État et limites connues
+
+- Le dépôt contient une première intégration logicielle, pas une version certifiée.
+- Aucun test n'a encore été exécuté sur le PC Windows 11 cible.
+- Les documents PDF scannés nécessitent OCR ; les tableaux Excel et présentations PowerPoint sont repérables par nom mais leur contenu n'est pas encore indexé.
+- L'assistant documentaire transmet un extrait limité au modèle pour respecter la mémoire vive ; les très longs documents doivent être traités par morceaux dans une version ultérieure.
+- La recherche actuelle est une recherche de fichiers par nom et extension, non une recherche plein texte exhaustive.
+- Les formats audio pris en charge dépendent des codecs disponibles sur le système.
+- La sécurité locale dépend aussi de la protection du compte Windows et du PC.
+
+## Développement
+
+Le code est organisé dans `modules/`, `services/` et `config/`. Les contributions doivent préserver la priorité au fonctionnement local, la sobriété mémoire et le contrôle de l'utilisateur sur ses fichiers.
 
 ---
+
+## Cahier des charges fonctionnel et technique — Version 2.1
+
 
 ## 1. Présentation générale du projet
 
