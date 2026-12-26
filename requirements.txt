@@ -1,5 +1,9 @@
-# Interface locale
+# Dépendances principales — Windows 11 / usage local
 streamlit>=1.40,<2.0
-
-# Les dépendances documentaires, GPT4All et transcription seront ajoutées
-# dans leurs phases respectives après vérification sur le PC cible.
+gpt4all>=2.8
+pypdf>=5.0
+PyMuPDF>=1.24
+python-docx>=1.1
+reportlab>=4.2
+# Transcription audio facultative : installer séparément après validation RAM
+# pip install faster-whisper
