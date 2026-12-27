@@ -79,7 +79,7 @@ def save_message(conversation_id, role, content):
         con.execute("INSERT INTO messages(conversation_id,role,content) VALUES(?,?,?)",
                     (conversation_id, role, content))
         con.execute("UPDATE conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                    (conversation_id, conversation_id))
+                    (conversation_id,))
 
 
 def list_conversations():
@@ -148,7 +148,7 @@ def save_document_chunks(document_id, pages, chunk_size=1800, overlap=180):
                     (document_id,))
 
 
-def search_document_chunks(query, category=None, limit=8):
+def search_document_chunks(query, category=None, limit=8, document_id=None):
     """Recherche lexicale locale ; ne nécessite ni Internet ni moteur vectoriel."""
     words = list(dict.fromkeys(re.findall(r"[\w'-]{3,}", query.lower(), flags=re.UNICODE)))
     if not words:
@@ -165,6 +165,9 @@ def search_document_chunks(query, category=None, limit=8):
     if category and category != "Toutes les catégories":
         sql += " AND d.category=?"
         params.append(category)
+    if document_id is not None:
+        sql += " AND d.id=?"
+        params.append(int(document_id))
     with get_connection() as con:
         rows = con.execute(sql, params).fetchall()
     scored = []
