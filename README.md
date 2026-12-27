@@ -1,6 +1,6 @@
 # Djibouti Local AI Studio
 
-**Version applicative : 0.2.0** · Windows 11 · priorité au fonctionnement local
+**Version applicative : 0.3.0** · Windows 11 · priorité au fonctionnement local
 
 ## Présentation
 
@@ -20,6 +20,35 @@ Le cahier des charges complet V2.1 figure plus bas dans ce README. Le code fourn
 | Dictée/transcription | Enregistrement microphone ou import audio, transcription locale facultative via faster-whisper |
 
 **Important :** ces fonctions ne sont pas encore validées sur le PC de l'utilisateur. La transcription nécessite l'installation séparée de faster-whisper et le téléchargement initial de son modèle. La recherche PC actuelle filtre les noms et extensions ; l'indexation sémantique du contenu des fichiers bureautiques n'est pas encore implémentée. Pour les documents scannés, une étape OCR sera nécessaire.
+
+## Bibliothèque documentaire locale — version 0.3.0
+
+La bibliothèque permet de classer les documents dans les catégories suivantes :
+- PND ADEEG ;
+- SNDS ;
+- RGPH-3 ;
+- EDAM5 ;
+- REGED ;
+- Rapports INSTAD ;
+- Ali-Sabieh ;
+- Autres documents.
+
+Pour chaque document, l'utilisateur peut renseigner son année/période, son institution source, ses mots-clés et une description. Les fichiers d'origine ne sont pas déplacés. Le programme extrait le texte des PDF textuels, DOCX et TXT, puis le découpe en passages enregistrés dans SQLite avec le numéro de page lorsque celui-ci est disponible.
+
+Dans le module **Bibliothèque intelligente**, indique le chemin d'un document existant sur ton PC et choisis sa catégorie pour l'indexer. Dans **Assistant documentaire**, importe un fichier ou sélectionne un document déjà catalogué. Les questions sont rapprochées des passages indexés, puis envoyées au modèle GGUF local pour produire une réponse accompagnée des titres et pages disponibles.
+
+### Exemples de demandes
+
+- **INSTAD :** « Résume ce rapport statistique et présente les principales conclusions. »
+- **PND ADEEG :** « Extrais les indicateurs de suivi mentionnés dans les passages retrouvés. »
+- **Ali-Sabieh :** « Prépare une trame de rapport régional en distinguant les données disponibles et les informations manquantes. »
+- **Suivi-évaluation :** « À partir des objectifs et résultats présents dans les documents, propose une première matrice de cadre logique. Signale les indicateurs ou valeurs cibles qui ne sont pas documentés. »
+
+Ces exemples sont des usages de l'assistant documentaire et du générateur de rapports ; ils ne constituent pas un module spécialisé de suivi-évaluation.
+
+### Limites actuelles de la recherche documentaire
+
+La recherche actuelle est une recherche lexicale locale par mots présents dans les passages, et non une recherche sémantique vectorielle. Elle ne nécessite pas Internet. Un document scanné sans couche texte ne peut pas encore être indexé : il faudra ajouter une fonction OCR dans une évolution ultérieure. Les réponses de l'IA restent à vérifier à partir des sources, notamment pour les chiffres et les indicateurs.
 
 ## Installation sur Windows 11
 
