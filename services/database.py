@@ -1,9 +1,21 @@
 """Base SQLite locale : conversations, catalogue et index documentaire."""
 import re
 import sqlite3
+import unicodedata
 from contextlib import contextmanager
 from typing import Iterator
 from config.settings import DATABASE_PATH, ensure_directories
+
+
+def normalize_search_text(value):
+    """Normalise accents et casse pour une recherche tolérante."""
+    value = unicodedata.normalize("NFKD", value or "")
+    return "".join(char for char in value if not unicodedata.combining(char)).casefold()
+
+
+def tokenize_query(query):
+    normalized = normalize_search_text(query)
+    return list(dict.fromkeys(re.findall(r"[a-z0-9][a-z0-9'-]{1,}", normalized)))
 
 
 @contextmanager
@@ -23,7 +35,7 @@ def get_connection() -> Iterator[sqlite3.Connection]:
 
 
 def initialize_database():
-    """Crée les tables et ajoute les colonnes manquantes sans effacer l'existant."""
+    """Crée les tables et met à niveau le schéma sans effacer l'existant."""
     ensure_directories()
     with get_connection() as con:
         con.executescript("""
@@ -57,15 +69,24 @@ def initialize_database():
         CREATE INDEX IF NOT EXISTS idx_documents_title ON document_references(title);
         CREATE INDEX IF NOT EXISTS idx_chunks_document ON document_chunks(document_id);
         """)
-        columns = {row["name"] for row in con.execute("PRAGMA table_info(document_references)")}
+        doc_columns = {row["name"] for row in con.execute("PRAGMA table_info(document_references)")}
         for name, declaration in (
             ("category", "TEXT NOT NULL DEFAULT 'Autres documents'"),
             ("year", "TEXT"),
             ("source_org", "TEXT"),
             ("indexed_at", "TEXT"),
         ):
-            if name not in columns:
+            if name not in doc_columns:
                 con.execute(f"ALTER TABLE document_references ADD COLUMN {name} {declaration}")
+        chunk_columns = {row["name"] for row in con.execute("PRAGMA table_info(document_chunks)")}
+        if "normalized_text" not in chunk_columns:
+            con.execute("ALTER TABLE document_chunks ADD COLUMN normalized_text TEXT NOT NULL DEFAULT ''")
+        rows = con.execute(
+            "SELECT id, chunk_text FROM document_chunks WHERE normalized_text=''"
+        ).fetchall()
+        for row in rows:
+            con.execute("UPDATE document_chunks SET normalized_text=? WHERE id=?",
+                        (normalize_search_text(row["chunk_text"]), row["id"]))
 
 
 def new_conversation(title="Nouvelle conversation"):
@@ -116,8 +137,10 @@ def search_documents(query="", category=None):
         params = []
         if query.strip():
             like = f"%{query.strip()}%"
-            sql += " AND (title LIKE ? OR keywords LIKE ? OR notes LIKE ? OR source_org LIKE ? OR year LIKE ?)"
-            params.extend([like] * 5)
+            normalized_like = f"%{normalize_search_text(query.strip())}%"
+            sql += """ AND (title LIKE ? OR keywords LIKE ? OR notes LIKE ?
+                      OR source_org LIKE ? OR year LIKE ? OR LOWER(title) LIKE ?)"""
+            params.extend([like, like, like, like, like, normalized_like])
         if category and category != "Toutes les catégories":
             sql += " AND category=?"
             params.append(category)
@@ -126,22 +149,24 @@ def search_documents(query="", category=None):
 
 
 def save_document_chunks(document_id, pages, chunk_size=1800, overlap=180):
-    """Indexe le texte par petits passages, en conservant la page source."""
+    """Découpe le texte en passages et conserve leur page et leur forme normalisée."""
     with get_connection() as con:
         con.execute("DELETE FROM document_chunks WHERE document_id=?", (document_id,))
         for page_number, page_text in pages:
-            text = (page_text or "").strip()
-            if not text:
+            page_text = (page_text or "").strip()
+            if not page_text:
                 continue
             start = 0
-            while start < len(text):
-                end = min(start + chunk_size, len(text))
-                chunk = text[start:end].strip()
+            while start < len(page_text):
+                end = min(start + chunk_size, len(page_text))
+                chunk = page_text[start:end].strip()
                 if chunk:
                     con.execute(
-                        "INSERT INTO document_chunks(document_id,page_number,chunk_text) VALUES(?,?,?)",
-                        (document_id, int(page_number or 1), chunk))
-                if end >= len(text):
+                        """INSERT INTO document_chunks
+                           (document_id,page_number,chunk_text,normalized_text)
+                           VALUES(?,?,?,?)""",
+                        (document_id, int(page_number or 1), chunk, normalize_search_text(chunk)))
+                if end >= len(page_text):
                     break
                 start = max(end - overlap, start + 1)
         con.execute("UPDATE document_references SET indexed_at=CURRENT_TIMESTAMP WHERE id=?",
@@ -149,15 +174,15 @@ def save_document_chunks(document_id, pages, chunk_size=1800, overlap=180):
 
 
 def search_document_chunks(query, category=None, limit=8, document_id=None):
-    """Recherche lexicale locale ; ne nécessite ni Internet ni moteur vectoriel."""
-    words = list(dict.fromkeys(re.findall(r"[\w'-]{3,}", query.lower(), flags=re.UNICODE)))
+    """Recherche locale accent-insensible avec classement par pertinence."""
+    words = tokenize_query(query)
     if not words:
         return []
-    clauses = " OR ".join(["LOWER(c.chunk_text) LIKE ?" for _ in words])
+    clauses = " OR ".join(["c.normalized_text LIKE ?" for _ in words])
     params = [f"%{word}%" for word in words]
     sql = f"""
-      SELECT c.page_number, c.chunk_text, d.title, d.category, d.file_path,
-             d.id AS document_id
+      SELECT c.page_number, c.chunk_text, c.normalized_text, d.title, d.category,
+             d.file_path, d.id AS document_id
       FROM document_chunks c
       JOIN document_references d ON d.id=c.document_id
       WHERE ({clauses})
@@ -168,15 +193,31 @@ def search_document_chunks(query, category=None, limit=8, document_id=None):
     if document_id is not None:
         sql += " AND d.id=?"
         params.append(int(document_id))
+    sql += " LIMIT 1500"
     with get_connection() as con:
         rows = con.execute(sql, params).fetchall()
+    normalized_query = normalize_search_text(query).strip()
     scored = []
     for row in rows:
-        lowered = row["chunk_text"].lower()
-        score = sum(lowered.count(word) for word in words)
-        scored.append((score, row))
-    scored.sort(key=lambda item: item[0], reverse=True)
-    return [row for score, row in scored[:max(1, min(int(limit), 20))] if score > 0]
+        content = row["normalized_text"] or normalize_search_text(row["chunk_text"])
+        present = [word for word in words if word in content]
+        if not present:
+            continue
+        coverage = len(present) / len(words)
+        frequency = sum(min(content.count(word), 5) for word in present)
+        phrase_bonus = 8 if normalized_query and normalized_query in content else 0
+        all_terms_bonus = 5 if len(present) == len(words) else 0
+        score = coverage * 20 + frequency + phrase_bonus + all_terms_bonus
+        scored.append((score, row, present, coverage))
+    scored.sort(key=lambda item: (-item[0], item[1]["title"].casefold(), item[1]["page_number"] or 0))
+    results = []
+    for score, row, present, coverage in scored[:max(1, min(int(limit), 30))]:
+        item = dict(row)
+        item["score"] = round(score, 2)
+        item["matched_terms"] = present
+        item["coverage"] = round(coverage, 2)
+        results.append(item)
+    return results
 
 
 def get_document_by_path(path):
@@ -193,5 +234,21 @@ def count_indexed_documents():
 
 def list_document_chunks(document_id, limit=12):
     with get_connection() as con:
-        sql = "SELECT page_number, chunk_text FROM document_chunks WHERE document_id=? ORDER BY page_number, id LIMIT ?"
+        sql = """SELECT page_number, chunk_text FROM document_chunks
+                 WHERE document_id=? ORDER BY page_number, id LIMIT ?"""
         return con.execute(sql, (document_id, max(1, min(int(limit), 30)))).fetchall()
+
+
+def list_indexed_documents(category=None):
+    sql = """SELECT d.id, d.title, d.category, d.year, d.source_org,
+                    COUNT(c.id) AS passage_count
+             FROM document_references d
+             JOIN document_chunks c ON c.document_id=d.id
+             WHERE d.indexed_at IS NOT NULL"""
+    params = []
+    if category and category != "Toutes les catégories":
+        sql += " AND d.category=?"
+        params.append(category)
+    sql += " GROUP BY d.id ORDER BY d.category, d.title"
+    with get_connection() as con:
+        return con.execute(sql, params).fetchall()
