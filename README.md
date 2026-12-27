@@ -1,6 +1,6 @@
 # Djibouti Local AI Studio
 
-**Version applicative : 0.3.0** · Windows 11 · priorité au fonctionnement local
+**Version applicative : 0.4.0** · Windows 11 · priorité au fonctionnement local
 
 ## Présentation
 
@@ -20,6 +20,19 @@ Le cahier des charges complet V2.1 figure plus bas dans ce README. Le code fourn
 | Dictée/transcription | Enregistrement microphone ou import audio, transcription locale facultative via faster-whisper |
 
 **Important :** ces fonctions ne sont pas encore validées sur le PC de l'utilisateur. La transcription nécessite l'installation séparée de faster-whisper et le téléchargement initial de son modèle. La recherche PC actuelle filtre les noms et extensions ; l'indexation sémantique du contenu des fichiers bureautiques n'est pas encore implémentée. Pour les documents scannés, une étape OCR sera nécessaire.
+
+## Recherche documentaire améliorée — version 0.4.0
+
+La recherche dans les passages indexés est désormais :
+- **tolérante aux accents** : par exemple, « démographie » peut retrouver « demographie » ;
+- **classée par pertinence** : les passages contenant davantage de termes de la question et l'expression exacte sont favorisés ;
+- **filtrable par catégorie** : PND ADEEG, SNDS, RGPH-3, EDAM5, REGED, Rapports INSTAD ou Ali-Sabieh ;
+- **traçable** : chaque passage retourné conserve le titre, la catégorie et le numéro de page lorsque disponible ;
+- **locale** : aucun service Internet ni API distante n'est utilisé pour l'indexation et la recherche.
+
+La base SQLite ajoute automatiquement un champ de texte normalisé lors de son initialisation. Les anciens passages déjà indexés sont normalisés lors de la mise à niveau de la base ; il n'est donc pas nécessaire de supprimer la base existante. Les nouveaux documents sont indexés avec cette forme normalisée.
+
+La recherche reste lexicale : elle compare les mots présents dans la question et les passages. Elle ne comprend pas encore les synonymes ni le sens implicite comme le ferait un moteur sémantique. Pour une recherche efficace, formule une question avec les mots importants (ex. « population régionale, ménages, répartition par commune »).
 
 ## Bibliothèque documentaire locale — version 0.3.0
 
