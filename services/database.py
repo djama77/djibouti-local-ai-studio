@@ -195,5 +195,5 @@ def list_document_chunks(document_id, limit=12):
     with get_connection() as con:
         return con.execute(
             "SELECT page_number, chunk_text FROM document_chunks WHERE document_id=? ORDER BY page_number, id LIMIT ?",
-            (document_id, max(1, min(int(limit), 30)))
-        ).fetchall()
+            (document_id, max(1, min(int(limit), 30))))
+        .fetchall()
