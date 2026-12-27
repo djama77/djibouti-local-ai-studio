@@ -1,7 +1,7 @@
 """Paramètres centraux de Djibouti Local AI Studio."""
 from pathlib import Path
 APP_NAME = "Djibouti Local AI Studio"
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_DIR = BASE_DIR / "database"
 DATABASE_PATH = DATABASE_DIR / "app.db"
