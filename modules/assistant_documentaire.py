@@ -60,8 +60,7 @@ def render():
         try:
             if selected_id:
                 if task_type == "Poser une question" and question.strip():
-                    hits = search_document_chunks(question, limit=12)
-                    hits = [hit for hit in hits if hit["document_id"] == selected_id]
+                    hits = search_document_chunks(question, limit=12, document_id=selected_id)
                 else:
                     hits = list_document_chunks(selected_id, limit=12)
             else:
